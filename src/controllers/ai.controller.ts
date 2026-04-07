@@ -1,6 +1,8 @@
 
 import { Request, Response, NextFunction } from "express";
 import { DeepSeekService } from "../ai/ai.service.js";
+import { MockAiService } from "../ai/mock.service.js";
+import { GeminiService } from "../ai/gemini.service.js";
 
 export class AiController {
   /**
@@ -38,8 +40,19 @@ export class AiController {
         return;
       }
 
-      const result = await DeepSeekService.generateAiOutput(prompt);
-      res.status(200).json({ result });
+      const useMock = process.env.USE_MOCK_AI === "true";
+      const provider = process.env.AI_PROVIDER || "deepseek";
+      
+      let result;
+      if (useMock) {
+        result = await MockAiService.generateAiOutput(prompt);
+      } else if (provider === "gemini") {
+        result = await GeminiService.generateAiOutput(prompt);
+      } else {
+        result = await DeepSeekService.generateAiOutput(prompt);
+      }
+      
+      res.status(200).json({ result, provider: useMock ? "mock" : provider });
     } catch (error) {
       next(error);
     }
